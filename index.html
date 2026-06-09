@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StringForge – String Manipulation Tool</title>
+  <meta name="description" content="Alat manipulasi string serba guna: ubah ke uppercase, lowercase, camelCase, snake_case, PascalCase, dan banyak lagi. Gratis, cepat, tanpa install." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50:  '#f0f4ff',
+              100: '#dde6ff',
+              200: '#c3d0ff',
+              300: '#9db1ff',
+              400: '#7488fd',
+              500: '#5b67f8',
+              600: '#4a4eed',
+              700: '#3e3fd2',
+              800: '#3335aa',
+              900: '#2e3186',
+            },
+            accent: {
+              400: '#fb7185',
+              500: '#f43f5e',
+            }
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.3s ease-out',
+            'slide-up': 'slideUp 0.35s cubic-bezier(.16,1,.3,1)',
+            'pulse-once': 'pulseOnce 0.5s ease-out',
+          },
+          keyframes: {
+            fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+            slideUp: { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+            pulseOnce: { '0%,100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.04)' } },
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #a5b4fc; border-radius: 99px; }
+    .dark ::-webkit-scrollbar-thumb { background: #4a4eed; }
+
+    /* Glass card */
+    .glass {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+    .dark .glass {
+      background: rgba(22,24,50,0.75);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Gradient mesh background */
+    .mesh-bg {
+      background-color: #eef2ff;
+      background-image:
+        radial-gradient(at 20% 30%, #c7d7ff 0px, transparent 50%),
+        radial-gradient(at 80% 10%, #fce7f3 0px, transparent 45%),
+        radial-gradient(at 60% 80%, #dbeafe 0px, transparent 50%);
+    }
+    .dark .mesh-bg {
+      background-color: #0d0f1e;
+      background-image:
+        radial-gradient(at 20% 30%, #1e1f5e 0px, transparent 50%),
+        radial-gradient(at 80% 10%, #2d1040 0px, transparent 45%),
+        radial-gradient(at 60% 80%, #0f1f3d 0px, transparent 50%);
+    }
+
+    /* Textarea */
+    textarea, .output-box {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.875rem;
+    }
+
+    /* Action button hover glow */
+    .action-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .action-btn::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      background: linear-gradient(135deg, #5b67f8, #f43f5e);
+      opacity: 0;
+      z-index: -1;
+      transition: opacity 0.2s;
+      filter: blur(8px);
+    }
+    .action-btn:hover::after { opacity: 0.55; }
+    .action-btn:active { transform: scale(0.97); }
+
+    /* Copy toast */
+    #toast {
+      transition: all 0.3s cubic-bezier(.16,1,.3,1);
+    }
+
+    /* Tab indicator */
+    .tab-active {
+      background: linear-gradient(135deg, #5b67f8, #7488fd);
+      color: white;
+      box-shadow: 0 4px 14px rgba(91,103,248,0.4);
+    }
+
+    /* Stat badge */
+    .stat-badge {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Toggle switch */
+    .toggle-knob {
+      transition: transform 0.25s cubic-bezier(.16,1,.3,1);
+    }
+    input:checked ~ .toggle-track { background: linear-gradient(135deg,#5b67f8,#7488fd); }
+    input:checked ~ .toggle-track .toggle-knob { transform: translateX(22px); }
+
+    /* Highlighted diff output */
+    .diff-add { background: rgba(34,197,94,0.2); color: #16a34a; }
+    .dark .diff-add { color: #4ade80; }
+  </style>
+</head>
+
+<body class="mesh-bg min-h-screen transition-colors duration-300">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl glass shadow-2xl text-sm font-medium text-brand-700 dark:text-brand-300 opacity-0 pointer-events-none translate-y-4">
+    <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 glass shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center shadow-lg">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-800 font-bold bg-gradient-to-r from-brand-600 to-accent-500 bg-clip-text text-transparent leading-tight">StringForge</h1>
+          <p class="text-xs text-gray-500 dark:text-gray-400 leading-none">String Manipulation Tool</p>
+        </div>
+      </div>
+
+      <!-- Dark Mode Toggle -->
+      <label class="flex items-center gap-2 cursor-pointer select-none" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+        <svg class="w-4 h-4 text-yellow-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a1 1 0 011 1v1a1 1 0 01-2 0V3a1 1 0 011-1zm0 16a1 1 0 011 1v1a1 1 0 01-2 0v-1a1 1 0 011-1zm8-8a1 1 0 010 2h-1a1 1 0 010-2h1zM4 11a1 1 0 010 2H3a1 1 0 010-2h1zm13.07-5.07a1 1 0 010 1.41l-.71.71a1 1 0 11-1.41-1.41l.71-.71a1 1 0 011.41 0zM7.05 16.95a1 1 0 010 1.41l-.71.71a1 1 0 01-1.41-1.41l.71-.71a1 1 0 011.41 0zm10.9.71a1 1 0 01-1.41-1.41l.71-.71a1 1 0 011.41 1.41l-.71.71zM6.34 7.76a1 1 0 01-1.41-1.41l.71-.71a1 1 0 011.41 1.41l-.71.71zM12 6a6 6 0 110 12A6 6 0 0112 6z"/></svg>
+        <input type="checkbox" id="darkToggle" class="hidden" onchange="toggleDark(this)" />
+        <div class="toggle-track relative w-12 h-6 bg-gray-300 dark:bg-gray-600 rounded-full px-1 flex items-center">
+          <div class="toggle-knob w-4 h-4 bg-white rounded-full shadow-md"></div>
+        </div>
+        <svg class="w-4 h-4 text-brand-500" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+      </label>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-fade-in">
+
+    <!-- Hero -->
+    <div class="text-center mb-10">
+      <h2 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-2">
+        Manipulasi String <span class="bg-gradient-to-r from-brand-500 to-accent-500 bg-clip-text text-transparent">Serba Guna</span>
+      </h2>
+      <p class="text-gray-500 dark:text-gray-400 text-base">Ketik atau tempel teks, lalu pilih transformasi yang kamu inginkan.</p>
+    </div>
+
+    <!-- Input & Stats -->
+    <div class="grid lg:grid-cols-3 gap-6 mb-6">
+      <!-- Textarea -->
+      <div class="lg:col-span-2">
+        <div class="glass rounded-2xl p-4 shadow-xl h-full flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-semibold text-gray-700 dark:text-gray-200">✏️ Input Teks</label>
+            <div class="flex gap-2">
+              <button onclick="pasteText()" class="text-xs px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-brand-100 dark:hover:bg-brand-900/40 transition font-medium">
+                📋 Paste
+              </button>
+              <button onclick="clearAll()" class="text-xs px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-red-100 dark:hover:bg-red-900/40 hover:text-red-600 dark:hover:text-red-400 transition font-medium">
+                🗑️ Clear
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="inputText"
+            class="flex-1 min-h-[180px] w-full bg-gray-50 dark:bg-gray-900/50 text-gray-800 dark:text-gray-100 rounded-xl p-3 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none transition placeholder-gray-400 dark:placeholder-gray-600"
+            placeholder="Ketik atau tempel teks di sini..."
+            oninput="updateStats(); autoTransform()"
+            spellcheck="false"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="flex flex-col gap-4">
+        <div class="glass rounded-2xl p-5 shadow-xl">
+          <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-4">📊 Statistik Teks</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-brand-50 dark:bg-brand-900/20 rounded-xl p-3 text-center">
+              <div id="stat-chars" class="text-2xl font-bold text-brand-600 dark:text-brand-400 stat-badge">0</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Karakter</div>
+            </div>
+            <div class="bg-purple-50 dark:bg-purple-900/20 rounded-xl p-3 text-center">
+              <div id="stat-chars-nospace" class="text-2xl font-bold text-purple-600 dark:text-purple-400 stat-badge">0</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Tanpa Spasi</div>
+            </div>
+            <div class="bg-pink-50 dark:bg-pink-900/20 rounded-xl p-3 text-center">
+              <div id="stat-words" class="text-2xl font-bold text-pink-600 dark:text-pink-400 stat-badge">0</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Kata</div>
+            </div>
+            <div class="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-3 text-center">
+              <div id="stat-lines" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 stat-badge">0</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Baris</div>
+            </div>
+            <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-3 text-center">
+              <div id="stat-sentences" class="text-2xl font-bold text-orange-600 dark:text-orange-400 stat-badge">0</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Kalimat</div>
+            </div>
+            <div class="bg-cyan-50 dark:bg-cyan-900/20 rounded-xl p-3 text-center">
+              <div id="stat-paragraphs" class="text-2xl font-bold text-cyan-600 dark:text-cyan-400 stat-badge">0</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paragraf</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick options -->
+        <div class="glass rounded-2xl p-4 shadow-xl">
+          <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">⚙️ Opsi Cepat</h3>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-gray-300">
+              <input type="checkbox" id="opt-trim" class="rounded accent-brand-500" onchange="autoTransform()" />
+              Trim whitespace
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-gray-300">
+              <input type="checkbox" id="opt-collapse" class="rounded accent-brand-500" onchange="autoTransform()" />
+              Collapse spasi ganda
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-gray-300">
+              <input type="checkbox" id="opt-remove-punct" class="rounded accent-brand-500" onchange="autoTransform()" />
+              Hapus tanda baca
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-gray-300">
+              <input type="checkbox" id="opt-remove-num" class="rounded accent-brand-500" onchange="autoTransform()" />
+              Hapus angka
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transformation Buttons Grid -->
+    <div class="glass rounded-2xl p-6 shadow-xl mb-6">
+      <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-4">🔄 Transformasi</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+
+        <!-- Case Transformations -->
+        <button id="btn-upper" onclick="applyTransform('upper')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-200 dark:shadow-brand-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔠</span>
+          <span>UPPERCASE</span>
+          <span class="text-xs opacity-75 font-mono">ABC</span>
+        </button>
+
+        <button id="btn-lower" onclick="applyTransform('lower')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 text-white shadow-lg shadow-violet-200 dark:shadow-violet-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔡</span>
+          <span>lowercase</span>
+          <span class="text-xs opacity-75 font-mono">abc</span>
+        </button>
+
+        <button id="btn-title" onclick="applyTransform('title')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-lg shadow-sky-200 dark:shadow-sky-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">📝</span>
+          <span>Title Case</span>
+          <span class="text-xs opacity-75 font-mono">Ab Cd</span>
+        </button>
+
+        <button id="btn-sentence" onclick="applyTransform('sentence')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-700 text-white shadow-lg shadow-teal-200 dark:shadow-teal-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">📄</span>
+          <span>Sentence case</span>
+          <span class="text-xs opacity-75 font-mono">Ab cd ef</span>
+        </button>
+
+        <button id="btn-toggle-case" onclick="applyTransform('toggleCase')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-700 text-white shadow-lg shadow-fuchsia-200 dark:shadow-fuchsia-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔀</span>
+          <span>tOGGLE cASE</span>
+          <span class="text-xs opacity-75 font-mono">aB cD</span>
+        </button>
+
+        <button id="btn-camel" onclick="applyTransform('camel')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-200 dark:shadow-amber-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🐪</span>
+          <span>camelCase</span>
+          <span class="text-xs opacity-75 font-mono">myVar</span>
+        </button>
+
+        <button id="btn-pascal" onclick="applyTransform('pascal')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 text-white shadow-lg shadow-orange-200 dark:shadow-orange-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🏛️</span>
+          <span>PascalCase</span>
+          <span class="text-xs opacity-75 font-mono">MyVar</span>
+        </button>
+
+        <button id="btn-snake" onclick="applyTransform('snake')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-lime-500 to-green-700 text-white shadow-lg shadow-lime-200 dark:shadow-lime-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🐍</span>
+          <span>snake_case</span>
+          <span class="text-xs opacity-75 font-mono">my_var</span>
+        </button>
+
+        <button id="btn-screaming" onclick="applyTransform('screaming')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-lg shadow-red-200 dark:shadow-red-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">📢</span>
+          <span>SCREAMING</span>
+          <span class="text-xs opacity-75 font-mono">MY_VAR</span>
+        </button>
+
+        <button id="btn-kebab" onclick="applyTransform('kebab')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-yellow-500 to-amber-700 text-white shadow-lg shadow-yellow-200 dark:shadow-yellow-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🍢</span>
+          <span>kebab-case</span>
+          <span class="text-xs opacity-75 font-mono">my-var</span>
+        </button>
+
+        <button id="btn-dot" onclick="applyTransform('dot')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-700 text-white shadow-lg shadow-cyan-200 dark:shadow-cyan-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔹</span>
+          <span>dot.case</span>
+          <span class="text-xs opacity-75 font-mono">my.var</span>
+        </button>
+
+        <button id="btn-path" onclick="applyTransform('path')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-700 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">📁</span>
+          <span>path/case</span>
+          <span class="text-xs opacity-75 font-mono">my/var</span>
+        </button>
+
+        <button id="btn-reverse" onclick="applyTransform('reverse')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-rose-500 to-pink-700 text-white shadow-lg shadow-rose-200 dark:shadow-rose-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">⏮️</span>
+          <span>Reverse</span>
+          <span class="text-xs opacity-75 font-mono">cba</span>
+        </button>
+
+        <button id="btn-reverse-words" onclick="applyTransform('reverseWords')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-pink-500 to-fuchsia-700 text-white shadow-lg shadow-pink-200 dark:shadow-pink-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔁</span>
+          <span>Balik Kata</span>
+          <span class="text-xs opacity-75 font-mono">c b a</span>
+        </button>
+
+        <button id="btn-slug" onclick="applyTransform('slug')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-lg shadow-emerald-200 dark:shadow-emerald-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔗</span>
+          <span>URL Slug</span>
+          <span class="text-xs opacity-75 font-mono">url-slug</span>
+        </button>
+
+        <button id="btn-alternating" onclick="applyTransform('alternating')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-700 text-white shadow-lg shadow-purple-200 dark:shadow-purple-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🎭</span>
+          <span>aLtErNaTiNg</span>
+          <span class="text-xs opacity-75 font-mono">aB cD</span>
+        </button>
+
+        <button id="btn-morse" onclick="applyTransform('morse')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-gray-600 to-gray-800 text-white shadow-lg shadow-gray-200 dark:shadow-gray-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">📡</span>
+          <span>Morse Code</span>
+          <span class="text-xs opacity-75 font-mono">.-  -...</span>
+        </button>
+
+        <button id="btn-base64" onclick="applyTransform('base64')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-slate-500 to-gray-700 text-white shadow-lg shadow-slate-200 dark:shadow-slate-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔐</span>
+          <span>Base64</span>
+          <span class="text-xs opacity-75 font-mono">SGk=</span>
+        </button>
+
+        <button id="btn-base64d" onclick="applyTransform('base64d')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-gray-500 to-slate-700 text-white shadow-lg shadow-gray-200 dark:shadow-gray-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔓</span>
+          <span>Decode B64</span>
+          <span class="text-xs opacity-75 font-mono">Hi</span>
+        </button>
+
+        <button id="btn-count-words" onclick="applyTransform('countWords')" class="action-btn group flex flex-col items-center gap-1.5 px-3 py-4 rounded-xl bg-gradient-to-br from-blue-500 to-sky-700 text-white shadow-lg shadow-blue-200 dark:shadow-blue-900/40 hover:shadow-xl hover:scale-105 active:scale-95 transition-all font-medium text-sm">
+          <span class="text-xl">🔢</span>
+          <span>Word Freq</span>
+          <span class="text-xs opacity-75 font-mono">a:3 b:1</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Output -->
+    <div class="glass rounded-2xl p-6 shadow-xl animate-slide-up" id="output-section">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200" id="output-label">📤 Output</h3>
+        <div class="flex gap-2">
+          <button onclick="useOutputAsInput()" class="text-xs px-3 py-1.5 rounded-lg bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 hover:bg-brand-200 dark:hover:bg-brand-800/50 transition font-medium">
+            ↩️ Pakai sebagai Input
+          </button>
+          <button onclick="copyOutput()" class="text-xs px-4 py-1.5 rounded-lg bg-gradient-to-r from-brand-500 to-brand-600 text-white hover:from-brand-600 hover:to-brand-700 shadow transition font-medium">
+            📋 Copy
+          </button>
+        </div>
+      </div>
+      <div
+        id="outputText"
+        class="output-box min-h-[120px] w-full bg-gray-50 dark:bg-gray-900/50 text-gray-800 dark:text-gray-100 rounded-xl p-4 border border-gray-200 dark:border-gray-700 whitespace-pre-wrap break-all leading-relaxed"
+      ><span class="text-gray-400 dark:text-gray-600 font-sans text-sm not-italic">Output akan muncul di sini...</span></div>
+    </div>
+
+    <!-- History -->
+    <div class="mt-6 glass rounded-2xl p-6 shadow-xl" id="history-section">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200">🕑 Riwayat Transformasi</h3>
+        <button onclick="clearHistory()" class="text-xs px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-red-100 dark:hover:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400 transition font-medium">
+          Hapus Riwayat
+        </button>
+      </div>
+      <div id="history-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        <p class="text-xs text-gray-400 dark:text-gray-600 italic">Belum ada riwayat.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center py-8 text-xs text-gray-400 dark:text-gray-600">
+    StringForge &copy; 2026 · Dibuat dengan ❤️ menggunakan JavaScript & Tailwind CSS
+  </footer>
+
+  <script>
+    // ─── Dark Mode ───────────────────────────────────────────────────────────
+    function toggleDark(el) {
+      document.documentElement.classList.toggle('dark', el.checked);
+      localStorage.setItem('theme', el.checked ? 'dark' : 'light');
+    }
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved ? saved === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('darkToggle').checked = isDark;
+    })();
+
+    // ─── Stats ───────────────────────────────────────────────────────────────
+    function updateStats() {
+      const txt = document.getElementById('inputText').value;
+      document.getElementById('stat-chars').textContent = txt.length;
+      document.getElementById('stat-chars-nospace').textContent = txt.replace(/\s/g, '').length;
+      document.getElementById('stat-words').textContent = txt.trim() === '' ? 0 : txt.trim().split(/\s+/).length;
+      document.getElementById('stat-lines').textContent = txt === '' ? 0 : txt.split('\n').length;
+      const sentences = txt.match(/[^.!?]*[.!?]+/g);
+      document.getElementById('stat-sentences').textContent = sentences ? sentences.length : (txt.trim() ? 1 : 0);
+      const paras = txt.trim() === '' ? 0 : txt.trim().split(/\n\s*\n/).filter(p => p.trim() !== '').length || 1;
+      document.getElementById('stat-paragraphs').textContent = paras;
+    }
+
+    // ─── Morse Code ──────────────────────────────────────────────────────────
+    const MORSE = {
+      'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+      'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+      'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+      '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
+      '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--','-':'-....-','/':'-..-.',' ':'/'
+    };
+    function toMorse(str) {
+      return str.toUpperCase().split('').map(c => MORSE[c] || '').join(' ');
+    }
+
+    // ─── Helper: words tokenizer ──────────────────────────────────────────────
+    function getWords(str) {
+      return str.trim().split(/[\s\-_\/\.]+/).filter(Boolean);
+    }
+
+    function applyOptions(str) {
+      if (document.getElementById('opt-trim').checked) str = str.trim();
+      if (document.getElementById('opt-collapse').checked) str = str.replace(/\s+/g, ' ');
+      if (document.getElementById('opt-remove-punct').checked) str = str.replace(/[^\w\s]/g, '');
+      if (document.getElementById('opt-remove-num').checked) str = str.replace(/\d/g, '');
+      return str;
+    }
+
+    // ─── Transformations ─────────────────────────────────────────────────────
+    const transforms = {
+      upper:        s => s.toUpperCase(),
+      lower:        s => s.toLowerCase(),
+      title:        s => s.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()),
+      sentence:     s => s.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, c => c.toUpperCase()),
+      toggleCase:   s => s.split('').map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join(''),
+      alternating:  s => s.split('').map((c,i) => i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()).join(''),
+      camel:        s => { const w = getWords(s.toLowerCase()); return w[0] + w.slice(1).map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(''); },
+      pascal:       s => getWords(s.toLowerCase()).map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(''),
+      snake:        s => getWords(s).join('_').toLowerCase(),
+      screaming:    s => getWords(s).join('_').toUpperCase(),
+      kebab:        s => getWords(s).join('-').toLowerCase(),
+      dot:          s => getWords(s).join('.').toLowerCase(),
+      path:         s => getWords(s).join('/').toLowerCase(),
+      slug:         s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-'),
+      reverse:      s => s.split('').reverse().join(''),
+      reverseWords: s => s.split(/\s+/).reverse().join(' '),
+      morse:        s => toMorse(s),
+      base64:       s => { try { return btoa(unescape(encodeURIComponent(s))); } catch(e) { return '⚠️ Error encoding'; }},
+      base64d:      s => { try { return decodeURIComponent(escape(atob(s.trim()))); } catch(e) { return '⚠️ Input bukan Base64 yang valid'; }},
+      countWords: s => {
+        const words = s.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const freq = {};
+        words.forEach(w => { w = w.replace(/[^a-z0-9]/g,''); if(w) freq[w] = (freq[w]||0)+1; });
+        return Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k}: ${v}`).join('\n') || '(Tidak ada kata)';
+      }
+    };
+
+    const transformLabels = {
+      upper:'UPPERCASE', lower:'lowercase', title:'Title Case', sentence:'Sentence case',
+      toggleCase:'tOGGLE cASE', alternating:'aLtErNaTiNg', camel:'camelCase',
+      pascal:'PascalCase', snake:'snake_case', screaming:'SCREAMING_SNAKE',
+      kebab:'kebab-case', dot:'dot.case', path:'path/case', slug:'URL Slug',
+      reverse:'Reverse', reverseWords:'Balik Kata', morse:'Morse Code',
+      base64:'Base64 Encode', base64d:'Base64 Decode', countWords:'Word Frequency'
+    };
+
+    let currentTransform = null;
+    let history = JSON.parse(localStorage.getItem('sf_history') || '[]');
+
+    function applyTransform(type) {
+      const raw = document.getElementById('inputText').value;
+      if (!raw.trim() && type !== 'countWords') {
+        showToast('⚠️ Input kosong!', true);
+        return;
+      }
+      const processed = applyOptions(raw);
+      const fn = transforms[type];
+      if (!fn) return;
+      const result = fn(processed);
+      currentTransform = type;
+      showOutput(result, transformLabels[type]);
+      addHistory(type, raw.substring(0,60), result.substring(0,60));
+      // highlight active button briefly
+      document.querySelectorAll('[id^="btn-"]').forEach(b => b.classList.remove('ring-4','ring-white/50'));
+      const btn = document.getElementById('btn-' + type.replace(/([A-Z])/g, '-$1').toLowerCase().replace(/^-/,''));
+      if (btn) {
+        btn.classList.add('ring-4','ring-white/50');
+        setTimeout(() => btn.classList.remove('ring-4','ring-white/50'), 600);
+      }
+    }
+
+    function showOutput(text, label) {
+      const el = document.getElementById('outputText');
+      el.textContent = text;
+      el.classList.add('animate-pulse-once');
+      setTimeout(() => el.classList.remove('animate-pulse-once'), 500);
+      document.getElementById('output-label').textContent = `📤 Output · ${label}`;
+    }
+
+    function autoTransform() {
+      if (currentTransform) applyTransform(currentTransform);
+      updateStats();
+    }
+
+    // ─── History ─────────────────────────────────────────────────────────────
+    function addHistory(type, inputSnip, outputSnip) {
+      const entry = { type, inputSnip, outputSnip, ts: new Date().toLocaleTimeString() };
+      history.unshift(entry);
+      if (history.length > 20) history.pop();
+      localStorage.setItem('sf_history', JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('history-list');
+      if (history.length === 0) {
+        el.innerHTML = '<p class="text-xs text-gray-400 dark:text-gray-600 italic">Belum ada riwayat.</p>';
+        return;
+      }
+      el.innerHTML = history.map((e,i) => `
+        <div class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition cursor-pointer group" onclick="restoreHistory(${i})">
+          <span class="text-xs font-mono bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 px-2 py-0.5 rounded-md shrink-0">${transformLabels[e.type] || e.type}</span>
+          <span class="text-xs text-gray-500 dark:text-gray-400 truncate flex-1">"${e.outputSnip}${e.outputSnip.length >= 60 ? '…' : ''}"</span>
+          <span class="text-xs text-gray-400 dark:text-gray-600 shrink-0">${e.ts}</span>
+        </div>`).join('');
+    }
+
+    function restoreHistory(i) {
+      const e = history[i];
+      document.getElementById('inputText').value = e.inputSnip;
+      applyTransform(e.type);
+      updateStats();
+    }
+
+    function clearHistory() {
+      history = [];
+      localStorage.removeItem('sf_history');
+      renderHistory();
+    }
+
+    // ─── Actions ─────────────────────────────────────────────────────────────
+    function copyOutput() {
+      const txt = document.getElementById('outputText').textContent;
+      if (!txt || txt.includes('Output akan muncul')) { showToast('⚠️ Tidak ada output!', true); return; }
+      navigator.clipboard.writeText(txt).then(() => showToast('✅ Berhasil dicopy!')).catch(() => showToast('⚠️ Gagal copy', true));
+    }
+
+    function useOutputAsInput() {
+      const txt = document.getElementById('outputText').textContent;
+      if (!txt || txt.includes('Output akan muncul')) { showToast('⚠️ Tidak ada output!', true); return; }
+      document.getElementById('inputText').value = txt;
+      updateStats();
+      showToast('↩️ Output dipakai sebagai input!');
+    }
+
+    async function pasteText() {
+      try {
+        const txt = await navigator.clipboard.readText();
+        document.getElementById('inputText').value = txt;
+        updateStats();
+        autoTransform();
+        showToast('📋 Berhasil dipaste!');
+      } catch(e) {
+        showToast('⚠️ Gagal mengakses clipboard', true);
+      }
+    }
+
+    function clearAll() {
+      document.getElementById('inputText').value = '';
+      document.getElementById('outputText').innerHTML = '<span class="text-gray-400 dark:text-gray-600 font-sans text-sm not-italic">Output akan muncul di sini...</span>';
+      document.getElementById('output-label').textContent = '📤 Output';
+      currentTransform = null;
+      updateStats();
+    }
+
+    // ─── Toast ────────────────────────────────────────────────────────────────
+    let toastTimeout;
+    function showToast(msg, isWarn = false) {
+      const el = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      msgEl.textContent = msg;
+      el.classList.toggle('text-red-600', isWarn);
+      el.classList.toggle('dark:text-red-400', isWarn);
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+    updateStats();
+    renderHistory();
+  </script>
+</body>
+</html>
